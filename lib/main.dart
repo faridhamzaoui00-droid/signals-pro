@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'custom_page.dart'; // المخصصة
 import 'engine/cfg.dart';
 import 'engine/datasource.dart';
 import 'engine/indicators.dart';
 import 'engine/monitor.dart';
 import 'engine/strategy.dart';
 import 'history_page.dart';
+import 'ind/custom_runner.dart'; // المخصصة
 import 'info_page.dart';
 import 'l10n.dart';
 import 'l10n2.dart';
@@ -156,6 +158,7 @@ class _ShellState extends State<Shell> {
     langNotifier.addListener(_onLang);
     Monitor.I.load();
     StratRunner.I.load(); // الاستراتيجيات
+    CustomRunner.I.load(); // المخصصة
   }
 
   @override
@@ -173,7 +176,7 @@ class _ShellState extends State<Shell> {
       InfoPage(),
       SignalsPage(),
       NotifyPage(),
-      StrategiesPage(),
+      _StratTab(),
     ];
     return Scaffold(
       body: Container(
@@ -265,6 +268,42 @@ class _ShellState extends State<Shell> {
         ),
       ),
     );
+  }
+}
+
+// تبويب الاستراتيجيات: شريط المخصصة في الأعلى ثم صفحة الاستراتيجيات الستة
+class _StratTab extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l = langNotifier.value;
+    final label = l == 'ar'
+        ? 'استراتيجياتي المخصصة'
+        : (l == 'fr' ? 'Mes stratégies personnalisées' : 'My custom strategies');
+    return Column(children: [
+      InkWell(
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const CustomPage())),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: kCard,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: kLine.withOpacity(0.7)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.build_circle, color: kCyan),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(label,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.white54),
+          ]),
+        ),
+      ),
+      const Expanded(child: StrategiesPage()),
+    ]);
   }
 }
 
