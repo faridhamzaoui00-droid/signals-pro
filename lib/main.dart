@@ -170,7 +170,7 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      HomePage(onSettings: () => go(2)),
+      HomePage(onSettings: () => go(2), onStrategies: () => go(6)),
       HistoryPage(),
       SettingsPage(),
       InfoPage(),
@@ -271,37 +271,43 @@ class _ShellState extends State<Shell> {
   }
 }
 
-// تبويب الاستراتيجيات: شريط المخصصة في الأعلى ثم صفحة الاستراتيجيات الستة
+// تبويب الاستراتيجيات: الاستراتيجية الحالية + المخصصة + الاستراتيجيات الست
 class _StratTab extends StatelessWidget {
+  Widget _row(BuildContext context, IconData icon, String label, Widget page) {
+    return InkWell(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: kCard,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: kLine.withOpacity(0.7)),
+        ),
+        child: Row(children: [
+          Icon(icon, color: kCyan),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          const Icon(Icons.chevron_right, color: Colors.white54),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = langNotifier.value;
-    final label = l == 'ar'
+    final cur = l == 'ar'
+        ? 'الاستراتيجية الحالية (EMA + RSI + ADX ...)'
+        : (l == 'fr' ? 'Stratégie actuelle (EMA + RSI + ADX ...)' : 'Current strategy (EMA + RSI + ADX ...)');
+    final cust = l == 'ar'
         ? 'استراتيجياتي المخصصة'
         : (l == 'fr' ? 'Mes stratégies personnalisées' : 'My custom strategies');
     return Column(children: [
-      InkWell(
-        onTap: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const CustomPage())),
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: kCard,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: kLine.withOpacity(0.7)),
-          ),
-          child: Row(children: [
-            const Icon(Icons.build_circle, color: kCyan),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(label,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-            ),
-            const Icon(Icons.chevron_right, color: Colors.white54),
-          ]),
-        ),
-      ),
+      _row(context, Icons.tune, cur, const StrategyPage()),
+      _row(context, Icons.build_circle, cust, const CustomPage()),
       const Expanded(child: StrategiesPage()),
     ]);
   }
@@ -309,7 +315,8 @@ class _StratTab extends StatelessWidget {
 
 class HomePage extends StatefulWidget {
   final VoidCallback onSettings;
-  const HomePage({super.key, required this.onSettings});
+  final VoidCallback onStrategies;
+  const HomePage({super.key, required this.onSettings, required this.onStrategies});
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -774,15 +781,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // ملخص الاستراتيجية النشطة فقط (للعرض). التعديل في تبويب «الاستراتيجيات».
   Widget _stratLine() {
     final l = langNotifier.value;
     final label = l == 'ar' ? 'الاستراتيجية' : (l == 'fr' ? 'Stratégie' : 'Strategy');
     return InkWell(
-      onTap: () async {
-        await Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const StrategyPage()));
-        if (mounted) setState(() {});
-      },
+      onTap: widget.onStrategies,
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -790,7 +794,7 @@ class _HomePageState extends State<HomePage> {
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: Row(children: [
-            const Icon(Icons.tune, color: kCyan, size: 22),
+            const Icon(Icons.psychology, color: kCyan, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text('$label: ${Cfg.activeLine()}',
