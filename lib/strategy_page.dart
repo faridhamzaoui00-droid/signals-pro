@@ -107,7 +107,7 @@ class _StrategyPageState extends State<StrategyPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_t('الاستراتيجية', 'Stratégie', 'Strategy')),
+        title: Text(_t('الاستراتيجية الحالية', 'Stratégie actuelle', 'Current strategy')),
         backgroundColor: const Color(0xFF071230),
       ),
       body: ListView(
@@ -155,6 +155,7 @@ class _StrategyPageState extends State<StrategyPage> {
             _sw('useSr', Cfg.useSr, _t('الدعم والمقاومة', 'Support et résistance', 'Support & resistance'),
                 _t('المستويات وإعادة الاختبار والرفض', 'Niveaux, retest, rejet', 'Levels, retest, rejection')),
           ]),
+          const _IndCfgCard(),
           _box(_t('الفريمات', 'Cadres', 'Timeframes'), Icons.timeline, [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -220,6 +221,140 @@ class _StrategyPageState extends State<StrategyPage> {
           ]),
         ],
       ),
+    );
+  }
+}
+
+/// حقول إعدادات مؤشرات الاستراتيجية الحالية (انتقلت من صفحة الإعدادات).
+class _IndCfgCard extends StatefulWidget {
+  const _IndCfgCard();
+  @override
+  State<_IndCfgCard> createState() => _IndCfgCardState();
+}
+
+class _IndCfgCardState extends State<_IndCfgCard> {
+  static const fields = <List<String>>[
+    ['ema1', 'EMA السريع', 'EMA rapide', 'Fast EMA'],
+    ['ema2', 'EMA البطيء', 'EMA lente', 'Slow EMA'],
+    ['rsiP', 'فترة RSI', 'Période RSI', 'RSI period'],
+    ['rsiUp', 'RSI للصعود (أكبر من)', 'RSI haussier (>)', 'RSI up (>)'],
+    ['rsiDown', 'RSI للهبوط (أقل من)', 'RSI baissier (<)', 'RSI down (<)'],
+    ['adxP', 'فترة ADX', 'Période ADX', 'ADX period'],
+    ['adxMin', 'حد ADX الأدنى (أكبر من)', 'ADX minimum (>)', 'ADX minimum (>)'],
+    ['stP', 'فترة ATR في SuperTrend', 'Période ATR SuperTrend', 'SuperTrend ATR period'],
+    ['stM', 'مضاعف SuperTrend', 'Multiplicateur SuperTrend', 'SuperTrend multiplier'],
+    ['atrP', 'فترة ATR', 'Période ATR', 'ATR period'],
+    ['minScore', 'أدنى تقييم للإشارة (من 10)', 'Score minimum (sur 10)', 'Minimum score (of 10)'],
+  ];
+
+  final Map<String, TextEditingController> _c = {
+    for (final f in fields) f[0]: TextEditingController(),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _c.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    await Cfg.load();
+    _fill();
+  }
+
+  void _fill() {
+    for (final f in fields) {
+      _c[f[0]]!.text = Cfg.get(f[0]);
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _save() async {
+    for (final f in fields) {
+      Cfg.set(f[0], _c[f[0]]!.text);
+    }
+    await Cfg.save();
+    _fill();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_t('تم حفظ إعدادات المؤشرات', 'Réglages enregistrés', 'Settings saved'))));
+  }
+
+  Future<void> _reset() async {
+    await Cfg.reset();
+    _fill();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = langNotifier.value;
+    final idx = l == 'ar' ? 1 : (l == 'fr' ? 2 : 3);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _line.withOpacity(0.7)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.tune, color: _blue, size: 24),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(_t('إعدادات المؤشرات', 'Réglages des indicateurs', 'Indicator settings'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text(
+            _t('القيم الافتراضية هي المواصفات الأصلية. غيّرها بحذر، وأعد الاختبار التاريخي بعد أي تغيير.',
+                "Les valeurs par défaut sont les spécifications d'origine. Modifiez avec prudence et relancez le test historique.",
+                'Defaults are the original specification. Change with care and re-run the backtest after any change.'),
+            style: const TextStyle(fontSize: 12, color: Colors.white60)),
+        const SizedBox(height: 8),
+        for (final f in fields)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              Expanded(child: Text(f[idx], style: const TextStyle(fontSize: 14))),
+              SizedBox(
+                width: 90,
+                child: TextField(
+                  controller: _c[f[0]],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textAlign: TextAlign.center,
+                  decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+                ),
+              ),
+            ]),
+          ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: ElevatedButton(
+              onPressed: _save,
+              style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
+              child: Text(_t('حفظ', 'Enregistrer', 'Save')),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _reset,
+              child: Text(_t('استرجاع الافتراضي', 'Valeurs par défaut', 'Reset defaults')),
+            ),
+          ),
+        ]),
+      ]),
     );
   }
 }
