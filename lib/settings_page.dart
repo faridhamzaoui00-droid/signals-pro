@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'backtest_page.dart';
-import 'engine/cfg.dart';
 import 'engine/po_client.dart';
 import 'engine/po_probe.dart';
 import 'frames_probe.dart';
@@ -107,26 +105,12 @@ class _SettingsPageState extends State<SettingsPage> {
         const PoProbeCard(),
         const _ConnCard(),
         const FramesProbeCard(),
-        const _CfgCard(),
-        _section(_t('الاختبار التاريخي', 'Test historique', 'Backtest'), Icons.science, [
+        _section(_t('الاستراتيجيات والتحليل', 'Stratégies et analyse', 'Strategies and analysis'), Icons.psychology, [
           Text(
-              _t('اختبر الاستراتيجية على شموع OTC السابقة لتعرف نسبة نجاحها الفعلية قبل الاعتماد عليها.',
-                  "Testez la stratégie sur des bougies OTC passées pour connaître son taux de réussite réel.",
-                  'Test the strategy on past OTC candles to see its real win rate.'),
+              _t('كل ما يخص الاستراتيجيات والمؤشرات والفريمات والاختبار التاريخي في تبويب «الاستراتيجيات».',
+                  "Tout ce qui concerne stratégies, indicateurs, cadres et test historique est dans l'onglet « Stratégies ».",
+                  'Everything about strategies, indicators, timeframes and backtests is in the “Strategies” tab.'),
               style: const TextStyle(fontSize: 13, color: Colors.white70)),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () => Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const BacktestPage())),
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: _blue, foregroundColor: Colors.white),
-              icon: const Icon(Icons.science),
-              label: Text(_t('فتح الاختبار التاريخي', 'Ouvrir le test historique',
-                  'Open backtest')),
-            ),
-          ),
         ]),
         _section(tr('ver_title'), Icons.info_outline, [
           const Text('Farid Hamzaoui Signals Pro', style: TextStyle(fontSize: 16)),
@@ -238,127 +222,6 @@ class _ConnCardState extends State<_ConnCard> {
             const SizedBox(height: 6),
             Text(msg, style: const TextStyle(fontSize: 12, color: Colors.white70)),
           ],
-        ]);
-  }
-}
-
-class _CfgCard extends StatefulWidget {
-  const _CfgCard();
-  @override
-  State<_CfgCard> createState() => _CfgCardState();
-}
-
-class _CfgCardState extends State<_CfgCard> {
-  static const fields = <List<String>>[
-    ['ema1', 'EMA السريع', 'EMA rapide', 'Fast EMA'],
-    ['ema2', 'EMA البطيء', 'EMA lente', 'Slow EMA'],
-    ['rsiP', 'فترة RSI', 'Période RSI', 'RSI period'],
-    ['rsiUp', 'RSI للصعود (أكبر من)', 'RSI haussier (>)', 'RSI up (>)'],
-    ['rsiDown', 'RSI للهبوط (أقل من)', 'RSI baissier (<)', 'RSI down (<)'],
-    ['adxP', 'فترة ADX', 'Période ADX', 'ADX period'],
-    ['adxMin', 'حد ADX الأدنى (أكبر من)', 'ADX minimum (>)', 'ADX minimum (>)'],
-    ['stP', 'فترة ATR في SuperTrend', 'Période ATR SuperTrend', 'SuperTrend ATR period'],
-    ['stM', 'مضاعف SuperTrend', 'Multiplicateur SuperTrend', 'SuperTrend multiplier'],
-    ['atrP', 'فترة ATR', 'Période ATR', 'ATR period'],
-    ['minScore', 'أدنى تقييم للإشارة (من 10)', 'Score minimum (sur 10)', 'Minimum score (of 10)'],
-  ];
-
-  final Map<String, TextEditingController> _c = {
-    for (final f in fields) f[0]: TextEditingController(),
-  };
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    for (final c in _c.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    await Cfg.load();
-    _fill();
-  }
-
-  void _fill() {
-    for (final f in fields) {
-      _c[f[0]]!.text = Cfg.get(f[0]);
-    }
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _save() async {
-    for (final f in fields) {
-      Cfg.set(f[0], _c[f[0]]!.text);
-    }
-    await Cfg.save();
-    _fill();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_t('تم حفظ إعدادات المؤشرات', 'Réglages enregistrés', 'Settings saved'))));
-  }
-
-  Future<void> _reset() async {
-    await Cfg.reset();
-    _fill();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = langNotifier.value;
-    final idx = l == 'ar' ? 1 : (l == 'fr' ? 2 : 3);
-    return _section(
-        _t('إعدادات المؤشرات', 'Réglages des indicateurs', 'Indicator settings'),
-        Icons.tune,
-        [
-          Text(
-              _t('القيم الافتراضية هي المواصفات الأصلية. غيّرها بحذر، وأعد الاختبار التاريخي بعد أي تغيير.',
-                  "Les valeurs par défaut sont les spécifications d'origine. Modifiez avec prudence et relancez le test historique.",
-                  'Defaults are the original specification. Change with care and re-run the backtest after any change.'),
-              style: const TextStyle(fontSize: 12, color: Colors.white60)),
-          const SizedBox(height: 8),
-          for (final f in fields)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(children: [
-                Expanded(child: Text(f[idx], style: const TextStyle(fontSize: 14))),
-                SizedBox(
-                  width: 90,
-                  child: TextField(
-                    controller: _c[f[0]],
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    textAlign: TextAlign.center,
-                    decoration: const InputDecoration(
-                        isDense: true, border: OutlineInputBorder()),
-                  ),
-                ),
-              ]),
-            ),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: ElevatedButton(
-                onPressed: _save,
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: _blue, foregroundColor: Colors.white),
-                child: Text(tr('ssid_save').isEmpty ? 'Save' : _t('حفظ', 'Enregistrer', 'Save')),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _reset,
-                child: Text(_t('استرجاع الافتراضي', 'Valeurs par défaut', 'Reset defaults')),
-              ),
-            ),
-          ]),
         ]);
   }
 }
